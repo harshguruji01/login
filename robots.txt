@@ -1,10 +1,5 @@
-User-agent: *
+﻿User-agent: *
 Allow: /
-Allow: /ads.txt
-Allow: /harshguruji-login-preview.webp
-Allow: /*.webp$
-Disallow: /admin*
 
 Sitemap: https://login.webguruji.online/sitemap.xml
-Sitemap: https://webguruji.online/sitemap-images.xml
 

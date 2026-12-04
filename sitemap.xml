@@ -1,25 +1,14 @@
-<?xml version="1.0" encoding="UTF-8"?>
-
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-
-  <url>
-       <loc>https://login.webguruji.online/</loc>
-       <lastmod>2026-10-25T04:53:33+00:00</lastmod>
-       <priority>1.0000</priority>
-  </url>
-  <url>
-       <loc>https://login.webguruji.online/login.html</loc>
-       <lastmod>2026-10-25T04:53:33+00:00</lastmod>
-       <priority>0.8000</priority>
-  </url>
-  <url>
-       <loc>https://login.webguruji.online/signup.html</loc>
-       <lastmod>2026-10-25T04:53:33+00:00</lastmod>
-       <priority>0.8000</priority>
-  </url>
-  <url>
-       <loc>https://login.webguruji.online/forgot-password.html</loc>
-       <lastmod>2026-10-25T04:53:33+00:00</lastmod>
-       <priority>0.8000</priority>
-  </url>
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://login.webguruji.online/</loc></url>
+  <url><loc>https://login.webguruji.online/login.html</loc></url>
+  <url><loc>https://login.webguruji.online/signup.html</loc></url>
+  <url><loc>https://login.webguruji.online/forgot-password.html</loc></url>
+  <url><loc>https://login.webguruji.online/about/</loc></url>
+  <url><loc>https://login.webguruji.online/privacy-policy/</loc></url>
+  <url><loc>https://login.webguruji.online/terms/</loc></url>
+  <url><loc>https://login.webguruji.online/disclaimer/</loc></url>
+  <url><loc>https://login.webguruji.online/cookie-policy/</loc></url>
+  <url><loc>https://login.webguruji.online/contact/</loc></url>
 </urlset>
+
