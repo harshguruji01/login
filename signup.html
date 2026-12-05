@@ -402,32 +402,55 @@
       }
     });
 
+    function isSafeReturnUrl(urlStr) {
+      if (!urlStr) return false;
+      try {
+        const u = new URL(urlStr, window.location.origin);
+        const h = u.hostname.toLowerCase();
+        const isAllowedHost = (h === 'webguruji.online' || h.endsWith('.webguruji.online') || h === 'localhost' || h === '127.0.0.1');
+        if (!isAllowedHost) return false;
+        if (h === 'login.webguruji.online' || u.pathname.includes('/login') || u.pathname.includes('/signup')) return false;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     // Destination redirect computation
     function getAuthRedirectTarget() {
       try {
         const params = new URLSearchParams(window.location.search);
-        let target = params.get('redirect') || params.get('return_to') || '';
-
+        let target = params.get('redirect') || params.get('return_to') || params.get('next') || params.get('returnUrl') || '';
+        if (target) { try { target = decodeURIComponent(target); } catch(e){} }
+        if (!isSafeReturnUrl(target)) { target = ''; }
         if (!target) {
           const cookieMatch = document.cookie.match(/(?:^|;\s*)hg_auth_redirect=([^;]+)/);
-          if (cookieMatch) target = decodeURIComponent(cookieMatch[1]);
-        }
-        if (!target) {
-          target = sessionStorage.getItem('hg_auth_redirect') || '';
-        }
-        const source = params.get('source') || params.get('from') || '';
-        if (source === 'ai' || source === 'guruai' || source.includes('ai')) {
-          target = 'https://ai.webguruji.online/';
-        }
-        if (!target && document.referrer) {
-          if (document.referrer.includes('ai.webguruji.online') || document.referrer.includes('/ai')) {
-            target = 'https://ai.webguruji.online/';
+          if (cookieMatch) {
+            const cVal = decodeURIComponent(cookieMatch[1]);
+            if (isSafeReturnUrl(cVal)) target = cVal;
           }
         }
-        if (target) {
-          try { target = decodeURIComponent(target); } catch(e){}
+        if (!target) {
+          const ss = sessionStorage.getItem('hg_auth_redirect') || '';
+          if (isSafeReturnUrl(ss)) target = ss;
         }
-        if (!target || target === 'login.html' || target.includes('/login.html') || target.includes('/signup.html')) {
+        if (!target) {
+          const ls = localStorage.getItem('hg_auth_redirect') || '';
+          if (isSafeReturnUrl(ls)) target = ls;
+        }
+        const source = (params.get('source') || params.get('from') || '').toLowerCase();
+        if (!target && source) {
+          if (source.includes('ai')) target = 'https://ai.webguruji.online/';
+          else if (source.includes('book')) target = 'https://books.webguruji.online/';
+          else if (source.includes('store')) target = 'https://store.webguruji.online/';
+          else if (source.includes('chat')) target = 'https://chat.webguruji.online/';
+          else if (source.includes('music')) target = 'https://music.webguruji.online/';
+          else if (source.includes('pay')) target = 'https://payment.webguruji.online/';
+        }
+        if (!target && document.referrer && isSafeReturnUrl(document.referrer)) {
+          target = document.referrer;
+        }
+        if (!target) {
           target = 'https://webguruji.online/dashboard.html';
         }
         return target;
@@ -439,8 +462,16 @@
     let redirectUrl = getAuthRedirectTarget();
 
     try {
-      if (redirectUrl && !redirectUrl.includes('login.html')) {
+      const guestBackLink = document.getElementById('continue-without-login-link');
+      if (guestBackLink && redirectUrl) {
+        guestBackLink.href = redirectUrl;
+        guestBackLink.addEventListener('click', () => {
+          try { sessionStorage.removeItem('hg_auth_redirect'); localStorage.removeItem('hg_auth_redirect'); } catch (e) {}
+        });
+      }
+      if (redirectUrl && isSafeReturnUrl(redirectUrl)) {
         sessionStorage.setItem('hg_auth_redirect', redirectUrl);
+        localStorage.setItem('hg_auth_redirect', redirectUrl);
         const hostname = window.location.hostname;
         let domainStr = (hostname === 'webguruji.online' || hostname.endsWith('.webguruji.online')) ? '; domain=.webguruji.online' : '';
         const secureStr = window.location.protocol === 'https:' ? '; secure' : '';
