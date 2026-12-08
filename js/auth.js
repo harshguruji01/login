@@ -308,11 +308,27 @@ export async function signInWithGoogle() {
       const secureStr = window.location.protocol === 'https:' ? '; secure' : '';
       document.cookie = `hg_auth_redirect=${encodeURIComponent(returnTarget)}; path=/; max-age=3600${domainStr}; SameSite=Lax${secureStr}`;
     } catch(e) {}
+
+    // If launched from an official HarshGuruJi Android app, route OAuth back through login.html to hand tokens to the app scheme
+    let appScheme = params.get('app_scheme') || '';
+    if (!appScheme) {
+      const schemeCookie = document.cookie.match(/(?:^|;\s*)hg_app_scheme=([^;]+)/);
+      if (schemeCookie) appScheme = decodeURIComponent(schemeCookie[1]);
+    }
+    if (!appScheme) {
+      appScheme = sessionStorage.getItem('hg_app_scheme') || '';
+    }
+    if (/^(gurustore|harshguruji|gurunews|gurustudy|guruai|guruchat|gurumusic):\/\/auth-callback$/i.test(appScheme)) {
+      returnTarget = `${window.location.origin}/login.html?app_scheme=${encodeURIComponent(appScheme)}`;
+    }
   } catch(e) {}
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: returnTarget
+      redirectTo: returnTarget,
+      queryParams: {
+        access_type: 'offline'
+      }
     }
   });
   if (error) {

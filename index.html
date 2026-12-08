@@ -550,6 +550,26 @@
     } else {
       setAuthMode(true);
     }
+    // Persist validated Android app_scheme callback across OAuth round-trip
+    const ALLOWED_APP_SCHEME_RE = /^(gurustore|harshguruji|gurunews|gurustudy|guruai|guruchat|gurumusic):\/\/auth-callback$/i;
+    function getValidatedAppScheme() {
+      let s = urlParams.get('app_scheme') || '';
+      if (!s) {
+        const m = document.cookie.match(/(?:^|;\s*)hg_app_scheme=([^;]+)/);
+        if (m) s = decodeURIComponent(m[1]);
+      }
+      if (!s) {
+        try { s = sessionStorage.getItem('hg_app_scheme') || ''; } catch (e) {}
+      }
+      return ALLOWED_APP_SCHEME_RE.test(s) ? s : '';
+    }
+    const rawAppSchemeParam = urlParams.get('app_scheme') || '';
+    if (ALLOWED_APP_SCHEME_RE.test(rawAppSchemeParam)) {
+      try {
+        sessionStorage.setItem('hg_app_scheme', rawAppSchemeParam);
+        document.cookie = `hg_app_scheme=${encodeURIComponent(rawAppSchemeParam)}; path=/; max-age=600; SameSite=Lax${window.location.protocol === 'https:' ? '; secure' : ''}`;
+      } catch (e) {}
+    }
 
     // Background session verification
     async function checkExistingSession() {
@@ -558,8 +578,21 @@
         if (!forceStay) {
           const session = await getSession();
           if (session && session.user) {
+            const appScheme = getValidatedAppScheme();
+            try {
+              sessionStorage.removeItem('hg_auth_redirect');
+              sessionStorage.removeItem('hg_app_scheme');
+              document.cookie = `hg_app_scheme=; path=/; max-age=0; SameSite=Lax${window.location.protocol === 'https:' ? '; secure' : ''}`;
+            } catch(e){}
+            if (appScheme && session.access_token && session.refresh_token) {
+              const userEmail = session.user.email || '';
+              const userName = (session.user.user_metadata && (session.user.user_metadata.full_name || session.user.user_metadata.name)) || '';
+              const avatarUrl = (session.user.user_metadata && (session.user.user_metadata.avatar_url || session.user.user_metadata.picture)) || '';
+              const hashStr = `#access_token=${encodeURIComponent(session.access_token)}&refresh_token=${encodeURIComponent(session.refresh_token)}&token_type=bearer&user_id=${encodeURIComponent(session.user.id || '')}&email=${encodeURIComponent(userEmail)}&name=${encodeURIComponent(userName)}&avatar_url=${encodeURIComponent(avatarUrl)}`;
+              window.location.replace(appScheme + hashStr);
+              return;
+            }
             redirectUrl = getAuthRedirectTarget();
-            try { sessionStorage.removeItem('hg_auth_redirect'); } catch(e){}
             let finalTarget = redirectUrl;
             if (session.access_token && session.refresh_token) {
               const hashStr = `#access_token=${encodeURIComponent(session.access_token)}&refresh_token=${encodeURIComponent(session.refresh_token)}&token_type=bearer`;
